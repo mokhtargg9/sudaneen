@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سودانين</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#14181f;--mut:#667085;--pri:#0a7d4f;--bd:#d9dde3;--err:#c0262d}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1317;--card:#1a2027;--tx:#eef1f4;--mut:#9aa4b0;--pri:#2fb585;--bd:#2d3640;--err:#ff7a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;display:flex;justify-content:center;padding:20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px;width:100%;max-width:400px;height:fit-content}
+h1{margin:0 0 4px;text-align:center;color:var(--pri)}
+.sub{text-align:center;color:var(--mut);margin:0 0 16px;font-size:14px}
+.tabs{display:flex;gap:8px;margin-bottom:6px}
+.tabs button{flex:1;padding:10px;border:1px solid var(--bd);background:none;color:var(--tx);border-radius:10px;font:inherit;cursor:pointer}
+.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+label{display:block;margin:10px 0 4px;font-size:14px;color:var(--mut)}
+input,select{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+.ph{display:flex;direction:ltr;gap:6px;align-items:center}
+.ph span{padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg)}
+.btn{width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:var(--pri);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.btn.g{background:none;color:var(--tx);border:1px solid var(--bd);margin-top:10px;font-weight:400}
+.btn:disabled{opacity:.6}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}
+.chk input{width:auto}
+.err{color:var(--err);font-size:14px;min-height:20px;margin-top:10px}
+.hide{display:none}
+.code{font-size:28px;letter-spacing:3px;text-align:center;direction:ltr;margin:8px 0;color:var(--pri);font-weight:700}
+.c{text-align:center}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>سودانين</h1>
+
+  <div id="auth" class="hide">
+    <p class="sub">تواصل سوداني بالأرقام السودانية</p>
+    <div class="tabs" id="tabs">
+      <button id="tl" type="button">دخول</button>
+      <button id="ts" type="button">حساب جديد</button>
+    </div>
+    <form id="f" novalidate>
+      <div id="g_name"><label>الاسم</label><input id="name" maxlength="40" autocomplete="name"></div>
+      <div id="g_phone"><label>رقم الهاتف</label>
+        <div class="ph"><span>+249</span><input id="phone" type="tel" inputmode="numeric" placeholder="9XXXXXXXX" autocomplete="tel-national"></div></div>
+      <div id="g_gender"><label>الجنس</label>
+        <select id="gender"><option value="">اختر</option><option value="male">ذكر</option><option value="female">أنثى</option></select></div>
+      <div id="g_pass"><label>كلمة السر</label><input id="pass" type="password" autocomplete="current-password"></div>
+      <label class="chk" id="g_age"><input id="age" type="checkbox"> أؤكد أن عمري 18 سنة أو أكثر</label>
+      <div class="err" id="err"></div>
+      <button class="btn" id="go" type="submit">دخول</button>
+    </form>
+    <button class="btn g" id="google" type="button">الدخول بحساب جوجل</button>
+    <button class="btn g hide" id="cancel" type="button">خروج</button>
+  </div>
+
+  <div id="home" class="hide c">
+    <p id="hello" style="font-size:18px"></p>
+    <p class="sub">رمز المستخدم بتاعك (شاركو مع أصدقائك)</p>
+    <div class="code" id="ucode"></div>
+    <p class="sub">الدردشة والأصدقاء قريباً</p>
+    <button class="btn g" id="out" type="button">تسجيل الخروج</button>
+  </div>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyB8YqhfOLWggPEe2HMaLZfyGCpr57wl5Ws",
+  authDomain:"sudaneen.firebaseapp.com",
+  projectId:"sudaneen",
+  storageBucket:"sudaneen.firebasestorage.app",
+  messagingSenderId:"530136198295",
+  appId:"1:530136198295:web:ec169d2564e91a62e54dd2"
+});
+const auth=getAuth(app), db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const err=t=>{$('err').textContent=t};
+let mode='login', busy=false;
+
+const show=v=>{['auth','home'].forEach(x=>$(x).classList.toggle('hide',x!==v))};
+function setMode(m){
+  mode=m;
+  $('tl').classList.toggle('on',m==='login');
+  $('ts').classList.toggle('on',m==='signup');
+  const vis={name:m!=='login',gender:m!=='login',age:m!=='login',pass:m!=='complete'};
+  for(const k in vis)$('g_'+k).classList.toggle('hide',!vis[k]);
+  $('go').textContent={login:'دخول',signup:'إنشاء حساب',complete:'إكمال الحساب'}[m];
+  $('google').classList.toggle('hide',m==='complete');
+  $('tabs').classList.toggle('hide',m==='complete');
+  $('cancel').classList.toggle('hide',m!=='complete');
+  $('pass').autocomplete=m==='signup'?'new-password':'current-password';
+  err('');
+}
+$('tl').onclick=()=>setMode('login');
+$('ts').onclick=()=>setMode('signup');
+$('cancel').onclick=$('out').onclick=()=>signOut(auth);
+
+const normPhone=()=>{
+  const p=$('phone').value.replace(/\D/g,'').replace(/^(00249|249)/,'').replace(/^0/,'');
+  return /^\d{9}$/.test(p)?p:null;
+};
+const mail=p=>`249${p}@sudaneen.app`;   // الرقم يتحول داخلياً لإيميل وهمي
+const msg=x=>({
+  'auth/email-already-in-use':'الرقم مسجل من قبل',
+  'auth/invalid-credential':'الرقم أو كلمة السر غلط',
+  'auth/wrong-password':'الرقم أو كلمة السر غلط',
+  'auth/user-not-found':'الرقم أو كلمة السر غلط',
+  'auth/network-request-failed':'مشكلة في الشبكة، حاول تاني',
+  'auth/too-many-requests':'محاولات كتيرة، جرب بعد شوية',
+  'auth/unauthorized-domain':'الدومين غير مضاف في Firebase',
+  'permission-denied':'الرقم مسجل من قبل'
+}[x.code]||'حصل خطأ، حاول تاني');
+
+async function makeProfile(user,p,name,gender){
+  const code=Math.random().toString(36).slice(2,8).toUpperCase();
+  const b=writeBatch(db);
+  b.set(doc(db,'phones','+249'+p),{uid:user.uid});
+  b.set(doc(db,'private',user.uid),{phone:'+249'+p});
+  b.set(doc(db,'users',user.uid),{name,gender,userCode:code,discoverable:false,createdAt:serverTimestamp()});
+  await b.commit();
+}
+
+$('f').onsubmit=async e=>{
+  e.preventDefault(); err('');
+  const p=normPhone();
+  if(!p) return err('اكتب رقم سوداني صحيح (9 أرقام بعد +249)');
+  const name=$('name').value.trim(), gender=$('gender').value, pass=$('pass').value;
+  if(mode!=='login'){
+    if(name.length<2) return err('اكتب اسمك');
+    if(!gender) return err('اختر الجنس');
+    if(!$('age').checked) return err('لازم تؤكد إن عمرك 18 سنة أو أكثر');
+  }
+  if(mode!=='complete' && pass.length<6) return err('كلمة السر 6 أحرف على الأقل');
+  $('go').disabled=true; busy=true;
+  try{
+    if(mode==='login') await signInWithEmailAndPassword(auth,mail(p),pass);
+    else if(mode==='signup'){
+      const c=await createUserWithEmailAndPassword(auth,mail(p),pass);
+      try{await makeProfile(c.user,p,name,gender)}catch(x){await c.user.delete();throw x}
+    } else await makeProfile(auth.currentUser,p,name,gender);
+    busy=false; await route(auth.currentUser);
+  }catch(x){busy=false; err(msg(x))}
+  $('go').disabled=false;
+};
+
+$('google').onclick=async()=>{
+  err(''); busy=true;
+  try{await signInWithPopup(auth,new GoogleAuthProvider()); busy=false; await route(auth.currentUser)}
+  catch(x){busy=false; if(x.code!=='auth/popup-closed-by-user') err(msg(x))}
+};
+
+async function route(u){
+  if(!u){setMode('login');show('auth');return}
+  const s=await getDoc(doc(db,'users',u.uid));
+  if(!s.exists()){setMode('complete');$('name').value=u.displayName||'';show('auth');return}
+  $('hello').textContent='أهلاً '+s.data().name;
+  $('ucode').textContent=s.data().userCode;
+  show('home');
+}
+onAuthStateChanged(auth,u=>{if(!busy)route(u)});
+</script>
+</body>
+</html>
