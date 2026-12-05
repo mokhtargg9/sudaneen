@@ -113,8 +113,8 @@ const msg=x=>({
   'auth/network-request-failed':'مشكلة في الشبكة، حاول تاني',
   'auth/too-many-requests':'محاولات كتيرة، جرب بعد شوية',
   'auth/unauthorized-domain':'الدومين غير مضاف في Firebase',
-  'permission-denied':'الرقم مسجل من قبل'
-}[x.code]||'حصل خطأ، حاول تاني');
+  'permission-denied':'تعذّر حفظ الحساب: صلاحيات قاعدة البيانات (Firestore Rules) غير مضبوطة، أو الرقم مسجل من قبل'
+}[x.code]||('حصل خطأ، حاول تاني ('+(x.code||x.message)+')'));
 
 async function makeProfile(user,p,name,gender){
   const code=Math.random().toString(36).slice(2,8).toUpperCase();
