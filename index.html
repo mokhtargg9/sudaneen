@@ -36,11 +36,27 @@ input,select{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10
 .mut{color:var(--mut);font-size:13px;text-align:center;padding:12px}
 .on-t{color:var(--pri);font-size:12px}
 #ht{margin-top:14px}
+
+:root{--pri:#c9a24b;--bd:#6b5428;--mut:#d8c9a8;--bg:#17100a;--card:#241a10;--tx:#fff}
+body{background:#1a120a url(bg.jpg) center/cover fixed;padding-bottom:90px}
+.card{background:rgba(24,16,9,.8);border:1px solid #c9a24b;color:#fff}
+h1{color:#e0b85a;text-shadow:0 2px 6px #000}
+.btn,.row button,.tabs button.on{color:#241a10}
+.av{width:84px;height:84px;margin:8px auto;border-radius:50%;border:2px solid #c9a24b;background:#3a2a16;display:flex;align-items:center;justify-content:center;font-size:36px;color:#e0b85a}
+#hello{color:#fff;text-shadow:0 2px 6px #000;margin:18px 0}
+.gold{width:100%;padding:16px;border:0;border-radius:30px;background:#c9a24b;color:#241a10;font:inherit;font-weight:700;font-size:18px;cursor:pointer}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.grid button{padding:16px 8px;border:1px solid #c9a24b;border-radius:22px;background:rgba(30,20,10,.85);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#back{background:none;border:0;color:#e0b85a;font:inherit;cursor:pointer;margin:8px 0}
+#nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(18,12,7,.96);border-top:1px solid #c9a24b}
+#nav button{flex:1;padding:10px 4px;background:none;border:0;color:#fff;font:inherit;font-size:12px;cursor:pointer}
+#nav button.on{color:#e0b85a}
+#ht{display:none}
 </style>
 </head>
 <body>
 <div class="card">
-  <h1>سودانين</h1>
+  <h1>سودانيين</h1>
 
   <div id="auth" class="hide">
     <p class="sub">تواصل سوداني بالأرقام السودانية</p>
@@ -64,15 +80,15 @@ input,select{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10
   </div>
 
   <div id="home" class="hide c">
-    <p id="hello" style="font-size:18px"></p>
-    <p class="sub">رمز المستخدم بتاعك (شاركو مع أصدقائك)</p>
-    <div class="code" id="ucode"></div>
+    <div id="dash"><div class="av"><span id="av"></span></div><h2 id="hello"></h2><button class="gold" data-p="p_disc" type="button">اكتشاف طلبات 🔍</button><div class="grid"><button data-p="p_friends" type="button">👥 الأصدقاء</button><button data-p="p_chat" type="button">💬 الدردشة</button><button data-p="p_set" type="button">⚙️ الإعدادات</button><button data-p="p_prof" type="button">👤 الملف الشخصي</button></div></div><button id="back" class="hide" type="button">→ رجوع</button>
+    <div id="p_prof" class="pane hide"><p class="sub">رمز المستخدم بتاعك (شاركو مع أصدقائك)</p>
+    <div class="code" id="ucode"></div><button class="btn g" id="out" type="button">تسجيل الخروج</button></div><div id="p_chat" class="pane hide"><div class="mut">الدردشة قريباً 💬</div></div><div id="p_set" class="pane hide"><label class="chk"><input id="disc" type="checkbox"> أظهر حسابي في «اكتشف»</label></div>
     <div class="tabs" id="ht"><button data-p="p_friends" class="on">الأصدقاء</button><button data-p="p_disc">اكتشف</button><button data-p="p_req">الطلبات</button></div>
     <div id="p_friends" class="pane"><div class="srch"><input id="scode" placeholder="ابحث برمز المستخدم" maxlength="6" style="direction:ltr"><button class="btn" id="sgo" type="button" style="margin:0;width:auto">بحث</button></div><div id="sres"></div><div id="flist"></div></div>
     <div id="p_disc" class="pane hide"><select id="dg"><option value="">الكل</option><option value="male">ذكور</option><option value="female">إناث</option></select><label class="chk"><input id="don" type="checkbox"> المتصلون الآن فقط</label><div id="dlist"></div></div>
     <div id="p_req" class="pane hide"><div id="rlist"></div></div>
-    <label class="chk" style="justify-content:center"><input id="disc" type="checkbox"> أظهر حسابي في «اكتشف»</label>
-    <button class="btn g" id="out" type="button">تسجيل الخروج</button>
+    <nav id="nav"><button data-p="dash" class="on" type="button">🏠<br>الرئيسية</button><button data-p="p_friends" type="button">🔍<br>البحث</button><button data-p="p_req" type="button">🔔<br>التنبيهات</button><button data-p="p_prof" type="button">👤<br>الملف الشخصي</button></nav>
+    
   </div>
 </div>
 
@@ -171,7 +187,7 @@ async function route(u){
   if(!u){setMode('login');show('auth');return}
   const s=await getDoc(doc(db,'users',u.uid));
   if(!s.exists()){setMode('complete');$('name').value=u.displayName||'';show('auth');return}
-  $('hello').textContent='أهلاً '+s.data().name;
+  $('hello').textContent='أهلاً بك، '+s.data().name;$('av').textContent=(s.data().name.trim()[0]||'');
   $('ucode').textContent=s.data().userCode;
   initHome(u,s.data());
   show('home');
@@ -193,16 +209,21 @@ async function initHome(u,d){
   const beat=()=>updateDoc(doc(db,'users',u.uid),{lastSeen:serverTimestamp()}).catch(()=>{});
   clearInterval(hb); beat(); hb=setInterval(beat,60000);
   if(!inited){inited=true; wire()}
-  loadFriends();
+  go('dash');
+}
+function go(p){
+  const d=p==='dash';
+  $('dash').classList.toggle('hide',!d);
+  $('back').classList.toggle('hide',d);
+  ['p_friends','p_disc','p_req','p_chat','p_prof','p_set'].forEach(x=>$(x).classList.toggle('hide',x!==p));
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  if(p==='p_disc')loadDisc();
+  if(p==='p_req')loadReq();
+  if(p==='p_friends')loadFriends();
 }
 function wire(){
-  document.querySelectorAll('#ht button').forEach(b=>b.onclick=()=>{
-    document.querySelectorAll('#ht button').forEach(x=>x.classList.toggle('on',x===b));
-    ['p_friends','p_disc','p_req'].forEach(p=>$(p).classList.toggle('hide',p!==b.dataset.p));
-    if(b.dataset.p==='p_disc')loadDisc();
-    if(b.dataset.p==='p_req')loadReq();
-    if(b.dataset.p==='p_friends')loadFriends();
-  });
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>go(b.dataset.p));
+  $('back').onclick=()=>go('dash');
   $('disc').onchange=()=>updateDoc(doc(db,'users',me.uid),{discoverable:$('disc').checked}).catch(()=>{});
   $('dg').onchange=$('don').onchange=loadDisc;
   $('sgo').onclick=search;
