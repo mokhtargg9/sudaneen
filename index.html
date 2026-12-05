@@ -52,6 +52,17 @@ h1{color:#e0b85a;text-shadow:0 2px 6px #000}
 #nav button{flex:1;padding:10px 4px;background:none;border:0;color:#fff;font:inherit;font-size:12px;cursor:pointer}
 #nav button.on{color:#e0b85a}
 #ht{display:none}
+#cv{position:fixed;inset:0;z-index:5;background:#120c07;display:flex;flex-direction:column;text-align:right}
+#cv.hide{display:none}
+.ch{display:flex;align-items:center;gap:10px;padding:12px;border-bottom:1px solid #c9a24b;color:#e0b85a}
+.ch button{background:none;border:0;color:#e0b85a;font-size:22px;cursor:pointer}
+#msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:80%;padding:8px 12px;border-radius:14px;background:#2d2012;color:#fff;align-self:flex-start;word-break:break-word}
+.m.me{background:#c9a24b;color:#241a10;align-self:flex-end}
+.m b{display:block;font-size:11px;color:#e0b85a}
+#cf{display:flex;gap:8px;padding:10px;border-top:1px solid #c9a24b}
+#cf input{flex:1}
+#cf .btn{width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -82,7 +93,7 @@ h1{color:#e0b85a;text-shadow:0 2px 6px #000}
   <div id="home" class="hide c">
     <div id="dash"><div class="av"><span id="av"></span></div><h2 id="hello"></h2><button class="gold" data-p="p_disc" type="button">اكتشاف طلبات 🔍</button><div class="grid"><button data-p="p_friends" type="button">👥 الأصدقاء</button><button data-p="p_chat" type="button">💬 الدردشة</button><button data-p="p_set" type="button">⚙️ الإعدادات</button><button data-p="p_prof" type="button">👤 الملف الشخصي</button></div></div><button id="back" class="hide" type="button">→ رجوع</button>
     <div id="p_prof" class="pane hide"><p class="sub">رمز المستخدم بتاعك (شاركو مع أصدقائك)</p>
-    <div class="code" id="ucode"></div><button class="btn g" id="out" type="button">تسجيل الخروج</button></div><div id="p_chat" class="pane hide"><div class="mut">الدردشة قريباً 💬</div></div><div id="p_set" class="pane hide"><label class="chk"><input id="disc" type="checkbox"> أظهر حسابي في «اكتشف»</label></div>
+    <div class="code" id="ucode"></div><button class="btn g" id="out" type="button">تسجيل الخروج</button></div><div id="p_chat" class="pane hide"><button class="gold" id="ngrp" type="button" style="font-size:15px;padding:10px">＋ مجموعة جديدة</button><div id="gbox" class="hide pane"><input id="gname" placeholder="اسم المجموعة" maxlength="40"><div id="gpick"></div><button class="btn" id="gmk" type="button">إنشاء المجموعة</button></div><div id="clist"></div></div><div id="cv" class="hide"><div class="ch"><button id="cb" type="button">→</button><b id="ct"></b></div><div id="msgs"></div><form id="cf"><input id="ci" placeholder="اكتب رسالة" autocomplete="off"><button class="btn" type="submit">إرسال</button></form></div><div id="p_set" class="pane hide"><label class="chk"><input id="disc" type="checkbox"> أظهر حسابي في «اكتشف»</label></div>
     <div class="tabs" id="ht"><button data-p="p_friends" class="on">الأصدقاء</button><button data-p="p_disc">اكتشف</button><button data-p="p_req">الطلبات</button></div>
     <div id="p_friends" class="pane"><div class="srch"><input id="scode" placeholder="ابحث برمز المستخدم" maxlength="6" style="direction:ltr"><button class="btn" id="sgo" type="button" style="margin:0;width:auto">بحث</button></div><div id="sres"></div><div id="flist"></div></div>
     <div id="p_disc" class="pane hide"><select id="dg"><option value="">الكل</option><option value="male">ذكور</option><option value="female">إناث</option></select><label class="chk"><input id="don" type="checkbox"> المتصلون الآن فقط</label><div id="dlist"></div></div>
@@ -95,7 +106,7 @@ h1{color:#e0b85a;text-shadow:0 2px 6px #000}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,collection,query,where,getDocs,limit} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,collection,query,where,getDocs,limit,orderBy,onSnapshot} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const app=initializeApp({
   apiKey:"AIzaSyB8YqhfOLWggPEe2HMaLZfyGCpr57wl5Ws",
@@ -200,7 +211,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const rid=(a,b)=>a+'_'+b;
 const isOn=t=>t&&t.toMillis&&Date.now()-t.toMillis()<150000;
 const row=(uid,name,g,on)=>`<div class="row"><span>${esc(name)} <small class="mut">${g==='male'?'ذكر':'أنثى'}</small>${on?' <span class="on-t">● متصل</span>':''}</span><button data-act="add" data-uid="${uid}" data-name="${esc(name)}">إضافة</button></div>`;
-const frow=(id,n)=>`<div class="row"><span>${esc(n)}</span><button class="x" data-act="del" data-id="${id}">حذف</button></div>`;
+const frow=(id,n,u)=>`<div class="row"><span>${esc(n)}</span><span><button data-act="chat" data-uid="${u}" data-name="${esc(n)}">💬</button> <button class="x" data-act="del" data-id="${id}">حذف</button></span></div>`;
 
 async function initHome(u,d){
   me={uid:u.uid,name:d.name,gender:d.gender};
@@ -220,6 +231,7 @@ function go(p){
   if(p==='p_disc')loadDisc();
   if(p==='p_req')loadReq();
   if(p==='p_friends')loadFriends();
+  if(p==='p_chat')loadChats();
 }
 function wire(){
   document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>go(b.dataset.p));
@@ -275,8 +287,8 @@ async function loadFriends(){
     const r=collection(db,'requests'), A=where('status','==','accepted');
     const [a,b]=await Promise.all([getDocs(query(r,where('from','==',me.uid),A)),getDocs(query(r,where('to','==',me.uid),A))]);
     let h='';
-    a.forEach(x=>{h+=frow(x.id,x.data().toName)});
-    b.forEach(x=>{h+=frow(x.id,x.data().fromName)});
+    fr=[];a.forEach(x=>{const d=x.data();fr.push({uid:d.to,name:d.toName});h+=frow(x.id,d.toName,d.to)});
+    b.forEach(x=>{const d=x.data();fr.push({uid:d.from,name:d.fromName});h+=frow(x.id,d.fromName,d.from)});
     $('flist').innerHTML=h||'<div class="mut">ما عندك أصدقاء لسه. ابحث برمز صديقك أو افتح «اكتشف»</div>';
   }catch(x){$('flist').innerHTML='<div class="mut">تعذّر التحميل</div>'}
 }
@@ -287,7 +299,60 @@ function onAct(e){
   else if(a==='acc')updateDoc(doc(db,'requests',id),{status:'accepted'}).then(loadReq);
   else if(a==='dec')updateDoc(doc(db,'requests',id),{status:'declined'}).then(loadReq);
   else if(a==='del')deleteDoc(doc(db,'requests',id)).then(loadFriends);
+  else if(a==='chat')startDirect(b.dataset.uid,b.dataset.name);
+  else if(a==='open')openChat(id,b.dataset.t,b.dataset.g==='1');
 }
+
+/* ===== الدردشة والمجموعات ===== */
+let fr=[], cur=null, unsub=null;
+async function openChat(cid,title,group){
+  cur={cid,group}; $('ct').textContent=title; $('msgs').innerHTML=''; $('cv').classList.remove('hide');
+  if(unsub)unsub();
+  unsub=onSnapshot(query(collection(db,'chats',cid,'messages'),orderBy('at','desc'),limit(100)),s=>{
+    const a=[]; s.forEach(x=>a.push(x.data())); a.reverse();
+    $('msgs').innerHTML=a.map(m=>`<div class="m ${m.from===me.uid?'me':''}">${group&&m.from!==me.uid?'<b>'+esc(m.fromName)+'</b>':''}${esc(m.text)}</div>`).join('');
+    $('msgs').scrollTop=1e9;
+  });
+}
+async function startDirect(uid,name){
+  const a=[me.uid,uid].sort(), cid=a.join('_');
+  try{
+    await setDoc(doc(db,'chats',cid),{type:'direct',members:a,names:{[me.uid]:me.name,[uid]:name},createdBy:me.uid},{merge:true});
+    openChat(cid,name,false);
+  }catch(x){alert('تعذّر فتح المحادثة ('+(x.code||'')+')')}
+}
+async function loadChats(){
+  try{
+    const s=await getDocs(query(collection(db,'chats'),where('members','array-contains',me.uid)));
+    const a=[]; s.forEach(x=>a.push({id:x.id,...x.data()}));
+    a.sort((x,y)=>((y.lastAt&&y.lastAt.toMillis&&y.lastAt.toMillis())||0)-((x.lastAt&&x.lastAt.toMillis&&x.lastAt.toMillis())||0));
+    $('clist').innerHTML=a.map(c=>{
+      const g=c.type==='group', t=g?c.name:(c.names[c.members.find(u=>u!==me.uid)]||'');
+      return `<div class="row"><span>${g?'👥 ':''}${esc(t)}<br><small class="mut">${esc(c.lastText||'')}</small></span><button data-act="open" data-id="${c.id}" data-t="${esc(t)}" data-g="${g?1:0}">فتح</button></div>`;
+    }).join('')||'<div class="mut">ما في محادثات. اضغط 💬 جنب صديق في «الأصدقاء» أو أنشئ مجموعة</div>';
+  }catch(x){$('clist').innerHTML='<div class="mut">تعذّر التحميل</div>'}
+}
+$('cb').onclick=()=>{if(unsub)unsub();unsub=null;cur=null;$('cv').classList.add('hide');loadChats()};
+$('cf').onsubmit=e=>{
+  e.preventDefault(); const t=$('ci').value.trim(); if(!t||!cur)return; $('ci').value='';
+  const b=writeBatch(db);
+  b.set(doc(collection(db,'chats',cur.cid,'messages')),{from:me.uid,fromName:me.name,text:t,at:serverTimestamp()});
+  b.update(doc(db,'chats',cur.cid),{lastText:t.slice(0,60),lastAt:serverTimestamp()});
+  b.commit().catch(()=>{$('ci').value=t});
+};
+$('ngrp').onclick=()=>{
+  $('gbox').classList.toggle('hide');
+  $('gpick').innerHTML=fr.map(f=>`<label class="chk"><input type="checkbox" value="${f.uid}" data-n="${esc(f.name)}"> ${esc(f.name)}</label>`).join('')||'<div class="mut">أضف أصدقاء أول</div>';
+};
+$('gmk').onclick=async()=>{
+  const n=$('gname').value.trim(), sel=[...document.querySelectorAll('#gpick input:checked')];
+  if(n.length<2||!sel.length)return alert('اكتب اسم المجموعة واختار صديق على الأقل');
+  const names={[me.uid]:me.name}; sel.forEach(c=>names[c.value]=c.dataset.n);
+  try{
+    await setDoc(doc(collection(db,'chats')),{type:'group',name:n,members:[me.uid,...sel.map(c=>c.value)],names,createdBy:me.uid,lastText:'',lastAt:serverTimestamp()});
+    $('gbox').classList.add('hide'); $('gname').value=''; loadChats();
+  }catch(x){alert('تعذّر إنشاء المجموعة ('+(x.code||'')+')')}
+};
 </script>
 </body>
 </html>
