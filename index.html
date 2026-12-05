@@ -28,6 +28,14 @@ input,select{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10
 .hide{display:none}
 .code{font-size:28px;letter-spacing:3px;text-align:center;direction:ltr;margin:8px 0;color:var(--pri);font-weight:700}
 .c{text-align:center}
+.pane{text-align:right;margin-top:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.row button{padding:6px 12px;border:0;border-radius:8px;background:var(--pri);color:#fff;font:inherit;cursor:pointer}
+.row button.x{background:none;color:var(--err);border:1px solid var(--bd)}
+.srch{display:flex;gap:8px}
+.mut{color:var(--mut);font-size:13px;text-align:center;padding:12px}
+.on-t{color:var(--pri);font-size:12px}
+#ht{margin-top:14px}
 </style>
 </head>
 <body>
@@ -59,7 +67,11 @@ input,select{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10
     <p id="hello" style="font-size:18px"></p>
     <p class="sub">رمز المستخدم بتاعك (شاركو مع أصدقائك)</p>
     <div class="code" id="ucode"></div>
-    <p class="sub">الدردشة والأصدقاء قريباً</p>
+    <div class="tabs" id="ht"><button data-p="p_friends" class="on">الأصدقاء</button><button data-p="p_disc">اكتشف</button><button data-p="p_req">الطلبات</button></div>
+    <div id="p_friends" class="pane"><div class="srch"><input id="scode" placeholder="ابحث برمز المستخدم" maxlength="6" style="direction:ltr"><button class="btn" id="sgo" type="button" style="margin:0;width:auto">بحث</button></div><div id="sres"></div><div id="flist"></div></div>
+    <div id="p_disc" class="pane hide"><select id="dg"><option value="">الكل</option><option value="male">ذكور</option><option value="female">إناث</option></select><label class="chk"><input id="don" type="checkbox"> المتصلون الآن فقط</label><div id="dlist"></div></div>
+    <div id="p_req" class="pane hide"><div id="rlist"></div></div>
+    <label class="chk" style="justify-content:center"><input id="disc" type="checkbox"> أظهر حسابي في «اكتشف»</label>
     <button class="btn g" id="out" type="button">تسجيل الخروج</button>
   </div>
 </div>
@@ -67,7 +79,7 @@ input,select{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,writeBatch,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,writeBatch,serverTimestamp,collection,query,where,getDocs,limit} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const app=initializeApp({
   apiKey:"AIzaSyB8YqhfOLWggPEe2HMaLZfyGCpr57wl5Ws",
@@ -121,7 +133,8 @@ async function makeProfile(user,p,name,gender){
   const b=writeBatch(db);
   b.set(doc(db,'phones','+249'+p),{uid:user.uid});
   b.set(doc(db,'private',user.uid),{phone:'+249'+p});
-  b.set(doc(db,'users',user.uid),{name,gender,userCode:code,discoverable:false,createdAt:serverTimestamp()});
+  b.set(doc(db,'users',user.uid),{name,gender,userCode:code,discoverable:false,createdAt:serverTimestamp(),lastSeen:serverTimestamp()});
+  b.set(doc(db,'codes',code),{uid:user.uid,name,gender});
   await b.commit();
 }
 
@@ -160,9 +173,100 @@ async function route(u){
   if(!s.exists()){setMode('complete');$('name').value=u.displayName||'';show('auth');return}
   $('hello').textContent='أهلاً '+s.data().name;
   $('ucode').textContent=s.data().userCode;
+  initHome(u,s.data());
   show('home');
 }
 onAuthStateChanged(auth,u=>{if(!busy)route(u)});
+
+/* ===== الأصدقاء واكتشف ===== */
+let me=null, inited=false, hb=null;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rid=(a,b)=>a+'_'+b;
+const isOn=t=>t&&t.toMillis&&Date.now()-t.toMillis()<150000;
+const row=(uid,name,g,on)=>`<div class="row"><span>${esc(name)} <small class="mut">${g==='male'?'ذكر':'أنثى'}</small>${on?' <span class="on-t">● متصل</span>':''}</span><button data-act="add" data-uid="${uid}" data-name="${esc(name)}">إضافة</button></div>`;
+const frow=(id,n)=>`<div class="row"><span>${esc(n)}</span><button class="x" data-act="del" data-id="${id}">حذف</button></div>`;
+
+async function initHome(u,d){
+  me={uid:u.uid,name:d.name,gender:d.gender};
+  $('disc').checked=!!d.discoverable;
+  getDoc(doc(db,'codes',d.userCode)).then(s=>{if(!s.exists())setDoc(doc(db,'codes',d.userCode),{uid:u.uid,name:d.name,gender:d.gender}).catch(()=>{})}).catch(()=>{});
+  const beat=()=>updateDoc(doc(db,'users',u.uid),{lastSeen:serverTimestamp()}).catch(()=>{});
+  clearInterval(hb); beat(); hb=setInterval(beat,60000);
+  if(!inited){inited=true; wire()}
+  loadFriends();
+}
+function wire(){
+  document.querySelectorAll('#ht button').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('#ht button').forEach(x=>x.classList.toggle('on',x===b));
+    ['p_friends','p_disc','p_req'].forEach(p=>$(p).classList.toggle('hide',p!==b.dataset.p));
+    if(b.dataset.p==='p_disc')loadDisc();
+    if(b.dataset.p==='p_req')loadReq();
+    if(b.dataset.p==='p_friends')loadFriends();
+  });
+  $('disc').onchange=()=>updateDoc(doc(db,'users',me.uid),{discoverable:$('disc').checked}).catch(()=>{});
+  $('dg').onchange=$('don').onchange=loadDisc;
+  $('sgo').onclick=search;
+  document.addEventListener('click',onAct);
+}
+async function search(){
+  const c=$('scode').value.trim().toUpperCase(), box=$('sres');
+  if(c.length<4){box.innerHTML='';return}
+  const s=await getDoc(doc(db,'codes',c)).catch(()=>null);
+  if(!s||!s.exists()){box.innerHTML='<div class="mut">ما في مستخدم بهذا الرمز</div>';return}
+  const d=s.data();
+  box.innerHTML=d.uid===me.uid?'<div class="mut">ده رمزك أنت</div>':row(d.uid,d.name,d.gender,false);
+}
+async function addFriend(uid,name,btn){
+  btn.disabled=true;
+  try{
+    const r=await getDoc(doc(db,'requests',rid(uid,me.uid)));
+    if(r.exists()){btn.textContent='عندك طلب منو';return}
+    await setDoc(doc(db,'requests',rid(me.uid,uid)),{from:me.uid,to:uid,fromName:me.name,toName:name,status:'pending',createdAt:serverTimestamp()});
+    btn.textContent='أُرسل ✓';
+  }catch(x){btn.textContent='أُرسل من قبل'}
+}
+async function loadDisc(){
+  const g=$('dg').value, box=$('dlist');
+  box.innerHTML='<div class="mut">...</div>';
+  const q=[where('discoverable','==',true)]; if(g)q.push(where('gender','==',g));
+  try{
+    const s=await getDocs(query(collection(db,'users'),...q,limit(50)));
+    let h='';
+    s.forEach(x=>{
+      if(x.id===me.uid)return;
+      const d=x.data(), on=isOn(d.lastSeen);
+      if($('don').checked&&!on)return;
+      h+=row(x.id,d.name,d.gender,on);
+    });
+    box.innerHTML=h||'<div class="mut">ما في أحد حالياً</div>';
+  }catch(x){box.innerHTML='<div class="mut">تعذّر التحميل</div>'}
+}
+async function loadReq(){
+  try{
+    const s=await getDocs(query(collection(db,'requests'),where('to','==',me.uid),where('status','==','pending')));
+    let h='';
+    s.forEach(x=>{h+=`<div class="row"><span>${esc(x.data().fromName)}</span><span><button data-act="acc" data-id="${x.id}">قبول</button> <button class="x" data-act="dec" data-id="${x.id}">رفض</button></span></div>`});
+    $('rlist').innerHTML=h||'<div class="mut">ما في طلبات</div>';
+  }catch(x){$('rlist').innerHTML='<div class="mut">تعذّر التحميل</div>'}
+}
+async function loadFriends(){
+  try{
+    const r=collection(db,'requests'), A=where('status','==','accepted');
+    const [a,b]=await Promise.all([getDocs(query(r,where('from','==',me.uid),A)),getDocs(query(r,where('to','==',me.uid),A))]);
+    let h='';
+    a.forEach(x=>{h+=frow(x.id,x.data().toName)});
+    b.forEach(x=>{h+=frow(x.id,x.data().fromName)});
+    $('flist').innerHTML=h||'<div class="mut">ما عندك أصدقاء لسه. ابحث برمز صديقك أو افتح «اكتشف»</div>';
+  }catch(x){$('flist').innerHTML='<div class="mut">تعذّر التحميل</div>'}
+}
+function onAct(e){
+  const b=e.target.closest('[data-act]'); if(!b)return;
+  const a=b.dataset.act, id=b.dataset.id;
+  if(a==='add')addFriend(b.dataset.uid,b.dataset.name,b);
+  else if(a==='acc')updateDoc(doc(db,'requests',id),{status:'accepted'}).then(loadReq);
+  else if(a==='dec')updateDoc(doc(db,'requests',id),{status:'declined'}).then(loadReq);
+  else if(a==='del')deleteDoc(doc(db,'requests',id)).then(loadFriends);
+}
 </script>
 </body>
 </html>
