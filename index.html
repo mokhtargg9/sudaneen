@@ -240,11 +240,11 @@ async function search(){
 async function addFriend(uid,name,btn){
   btn.disabled=true;
   try{
-    const r=await getDoc(doc(db,'requests',rid(uid,me.uid)));
-    if(r.exists()){btn.textContent='عندك طلب منو';return}
+    const r=await getDocs(query(collection(db,'requests'),where('from','==',uid),where('to','==',me.uid)));
+    if(!r.empty){btn.textContent='عندك طلب منو';return}
     await setDoc(doc(db,'requests',rid(me.uid,uid)),{from:me.uid,to:uid,fromName:me.name,toName:name,status:'pending',createdAt:serverTimestamp()});
     btn.textContent='أُرسل ✓';
-  }catch(x){btn.textContent='أُرسل من قبل'}
+  }catch(x){btn.textContent='تعذّر ('+(x.code||'خطأ')+')'}
 }
 async function loadDisc(){
   const g=$('dg').value, box=$('dlist');
