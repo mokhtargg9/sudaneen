@@ -93,7 +93,7 @@ h1{color:#e0b85a;text-shadow:0 2px 6px #000}
   <div id="home" class="hide c">
     <div id="dash"><div class="av"><span id="av"></span></div><h2 id="hello"></h2><button class="gold" data-p="p_disc" type="button">اكتشاف طلبات 🔍</button><div class="grid"><button data-p="p_friends" type="button">👥 الأصدقاء</button><button data-p="p_chat" type="button">💬 الدردشة</button><button data-p="p_set" type="button">⚙️ الإعدادات</button><button data-p="p_prof" type="button">👤 الملف الشخصي</button></div></div><button id="back" class="hide" type="button">→ رجوع</button>
     <div id="p_prof" class="pane hide"><p class="sub">رمز المستخدم بتاعك (شاركو مع أصدقائك)</p>
-    <div class="code" id="ucode"></div><button class="btn g" id="out" type="button">تسجيل الخروج</button></div><div id="p_chat" class="pane hide"><button class="gold" id="ngrp" type="button" style="font-size:15px;padding:10px">＋ مجموعة جديدة</button><div id="gbox" class="hide pane"><input id="gname" placeholder="اسم المجموعة" maxlength="40"><div id="gpick"></div><button class="btn" id="gmk" type="button">إنشاء المجموعة</button></div><div id="clist"></div></div><div id="cv" class="hide"><div class="ch"><button id="cb" type="button">→</button><b id="ct"></b></div><div id="msgs"></div><form id="cf"><input id="ci" placeholder="اكتب رسالة" autocomplete="off"><button class="btn" type="submit">إرسال</button></form></div><div id="p_set" class="pane hide"><label class="chk"><input id="disc" type="checkbox"> أظهر حسابي في «اكتشف»</label></div>
+    <div class="code" id="ucode"></div><button class="btn g" id="out" type="button">تسجيل الخروج</button></div><div id="p_chat" class="pane hide"><button class="gold" id="ngrp" type="button" style="font-size:15px;padding:10px">＋ مجموعة جديدة</button><div id="gbox" class="hide pane"><input id="gname" placeholder="اسم المجموعة" maxlength="40"><div id="gpick"></div><button class="btn" id="gmk" type="button">إنشاء المجموعة</button></div><div id="clist"></div></div><div id="cv" class="hide"><div class="ch"><button id="cb" type="button">→</button><b id="ct"></b></div><div id="msgs"></div><form id="cf"><input id="ci" placeholder="اكتب رسالة" autocomplete="off"><button class="btn" type="submit">إرسال</button></form></div><div id="p_set" class="pane hide"><label class="chk"><input id="disc" type="checkbox"> أظهر حسابي في «اكتشف»</label><h3>الاشتراك</h3><div id="subinfo" class="mut"></div><div id="subform" class="hide"><input id="subnote" placeholder="رقم عملية التحويل (اختياري)"><button class="btn" id="subgo" type="button">أرسلت التحويل، فعّل حسابي</button></div></div>
     <div class="tabs" id="ht"><button data-p="p_friends" class="on">الأصدقاء</button><button data-p="p_disc">اكتشف</button><button data-p="p_req">الطلبات</button></div>
     <div id="p_friends" class="pane"><div class="srch"><input id="scode" placeholder="ابحث برمز المستخدم" maxlength="6" style="direction:ltr"><button class="btn" id="sgo" type="button" style="margin:0;width:auto">بحث</button></div><div id="sres"></div><div id="flist"></div></div>
     <div id="p_disc" class="pane hide"><select id="dg"><option value="">الكل</option><option value="male">ذكور</option><option value="female">إناث</option></select><label class="chk"><input id="don" type="checkbox"> المتصلون الآن فقط</label><div id="dlist"></div></div>
@@ -198,6 +198,7 @@ async function route(u){
   if(!u){setMode('login');show('auth');return}
   const s=await getDoc(doc(db,'users',u.uid));
   if(!s.exists()){setMode('complete');$('name').value=u.displayName||'';show('auth');return}
+  if(s.data().banned){alert('تم حظر هذا الحساب');signOut(auth);return}
   $('hello').textContent='أهلاً بك، '+s.data().name;$('av').textContent=(s.data().name.trim()[0]||'');
   $('ucode').textContent=s.data().userCode;
   initHome(u,s.data());
@@ -214,13 +215,13 @@ const row=(uid,name,g,on)=>`<div class="row"><span>${esc(name)} <small class="mu
 const frow=(id,n,u)=>`<div class="row"><span>${esc(n)}</span><span><button data-act="chat" data-uid="${u}" data-name="${esc(n)}">💬</button> <button class="x" data-act="del" data-id="${id}">حذف</button></span></div>`;
 
 async function initHome(u,d){
-  me={uid:u.uid,name:d.name,gender:d.gender};
+  me={uid:u.uid,name:d.name,gender:d.gender,code:d.userCode};
   $('disc').checked=!!d.discoverable;
   getDoc(doc(db,'codes',d.userCode)).then(s=>{if(!s.exists())setDoc(doc(db,'codes',d.userCode),{uid:u.uid,name:d.name,gender:d.gender}).catch(()=>{})}).catch(()=>{});
   const beat=()=>updateDoc(doc(db,'users',u.uid),{lastSeen:serverTimestamp()}).catch(()=>{});
   clearInterval(hb); beat(); hb=setInterval(beat,60000);
   if(!inited){inited=true; wire()}
-  go('dash');
+  go('dash'); loadSub(d);
 }
 function go(p){
   const d=p==='dash';
@@ -338,7 +339,7 @@ $('cf').onsubmit=e=>{
   const b=writeBatch(db);
   b.set(doc(collection(db,'chats',cur.cid,'messages')),{from:me.uid,fromName:me.name,text:t,at:serverTimestamp()});
   b.update(doc(db,'chats',cur.cid),{lastText:t.slice(0,60),lastAt:serverTimestamp()});
-  b.commit().catch(()=>{$('ci').value=t});
+  b.commit().catch(()=>{$('ci').value=t;alert('تعذّر الإرسال. تحقق من اشتراكك أو الاتصال')});
 };
 $('ngrp').onclick=()=>{
   $('gbox').classList.toggle('hide');
@@ -352,6 +353,21 @@ $('gmk').onclick=async()=>{
     await setDoc(doc(collection(db,'chats')),{type:'group',name:n,members:[me.uid,...sel.map(c=>c.value)],names,createdBy:me.uid,lastText:'',lastAt:serverTimestamp()});
     $('gbox').classList.add('hide'); $('gname').value=''; loadChats();
   }catch(x){alert('تعذّر إنشاء المجموعة ('+(x.code||'')+')')}
+};
+
+/* ===== الاشتراك ===== */
+async function loadSub(d){
+  let st={}; try{const x=await getDoc(doc(db,'settings','app')); st=x.exists()?x.data():{}}catch(e){}
+  const e=d.subExpires&&d.subExpires.toMillis();
+  if(!st.subscriptionEnabled){$('subinfo').textContent='التطبيق مجاني حالياً ✅';$('subform').classList.add('hide');return}
+  $('subinfo').innerHTML=(e&&e>Date.now())?'اشتراكك ساري لحد '+new Date(e).toLocaleDateString('ar'):'اشتراكك منتهي. حوّل '+esc(st.price||'')+' إلى: '+esc(st.bank||'')+' واكتب رمزك '+esc(d.userCode)+' في الملاحظة';
+  $('subform').classList.remove('hide');
+}
+$('subgo').onclick=async()=>{
+  try{
+    await setDoc(doc(collection(db,'payments')),{uid:me.uid,name:me.name,code:me.code,note:$('subnote').value.trim(),status:'pending',createdAt:serverTimestamp()});
+    $('subgo').textContent='تم الإرسال ✓';
+  }catch(x){alert('تعذّر الإرسال')}
 };
 </script>
 </body>

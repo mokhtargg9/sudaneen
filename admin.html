@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة سودانيين</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#120c07;color:#fff;font-family:system-ui,Tahoma,sans-serif;padding:14px}
+.card{max-width:640px;margin:auto;background:#1c130b;border:1px solid #c9a24b;border-radius:16px;padding:16px}
+h1{color:#e0b85a;text-align:center;margin:0 0 12px}
+input{width:100%;padding:11px;border:1px solid #6b5428;border-radius:10px;background:#120c07;color:#fff;font:inherit;margin:4px 0}
+label{display:block;margin-top:8px;color:#d8c9a8;font-size:14px}
+.btn,.row button{padding:8px 14px;border:0;border-radius:8px;background:#c9a24b;color:#241a10;font:inherit;font-weight:700;cursor:pointer}
+.btn{width:100%;margin-top:12px;padding:12px}
+.tabs{display:flex;gap:6px;margin:10px 0}
+.tabs button{flex:1;padding:10px;border:1px solid #6b5428;border-radius:10px;background:none;color:#fff;font:inherit;cursor:pointer}
+.tabs button.on{background:#c9a24b;color:#241a10}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #3a2a16}
+.row button.x{background:none;border:1px solid #6b5428;color:#ff9a9a}
+small,.mut{color:#d8c9a8}
+.mut{text-align:center;padding:14px}
+.err{color:#ff9a9a;min-height:20px;font-size:14px;word-break:break-all}
+.hide{display:none}
+.ph{display:flex;direction:ltr;gap:6px;align-items:center}
+.ph span{padding:11px;border:1px solid #6b5428;border-radius:10px}
+.r{color:#ff9a9a}
+.chk{display:flex;gap:8px;align-items:center}
+.chk input{width:auto}
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>إدارة سودانيين</h1>
+
+  <div id="li">
+    <form id="f">
+      <label>رقم الهاتف</label>
+      <div class="ph"><span>+249</span><input id="phone" type="tel" inputmode="numeric" placeholder="9XXXXXXXX"></div>
+      <label>كلمة السر</label>
+      <input id="pass" type="password">
+      <div class="err" id="err"></div>
+      <button class="btn" type="submit">دخول</button>
+    </form>
+  </div>
+
+  <div id="ad" class="hide">
+    <div class="tabs">
+      <button data-t="tu" class="on" type="button">المستخدمون</button>
+      <button data-t="tp" type="button">طلبات الاشتراك</button>
+      <button data-t="ts" type="button">الإعدادات</button>
+    </div>
+
+    <div id="tu"><input id="q" placeholder="ابحث بالاسم أو الرمز"><div id="ul"></div></div>
+    <div id="tp" class="hide"><div id="pl"></div></div>
+    <div id="ts" class="hide">
+      <label class="chk"><input id="en" type="checkbox"> تفعيل الاشتراك (الدردشة تقفل على من انتهى اشتراكه)</label>
+      <label>سعر الاشتراك الشهري</label><input id="pr" placeholder="مثال: 2000 جنيه">
+      <label>عدد أيام الاشتراك</label><input id="dy" type="number" value="30">
+      <label>بيانات حساب بنكك (تظهر للمستخدم)</label><input id="bk" placeholder="رقم الحساب والاسم">
+      <button class="btn" id="sv" type="button">حفظ</button>
+      <div class="mut" id="sm"></div>
+    </div>
+
+    <button class="btn" id="out" type="button" style="background:none;border:1px solid #6b5428;color:#fff">خروج</button>
+  </div>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,getDocs,limit,Timestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyB8YqhfOLWggPEe2HMaLZfyGCpr57wl5Ws",
+  authDomain:"sudaneen.firebaseapp.com",
+  projectId:"sudaneen",
+  storageBucket:"sudaneen.firebasestorage.app",
+  messagingSenderId:"530136198295",
+  appId:"1:530136198295:web:ec169d2564e91a62e54dd2"
+});
+const auth=getAuth(app), db=getFirestore(app);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let days=30;
+
+$('f').onsubmit=async e=>{
+  e.preventDefault(); $('err').textContent='';
+  const p=$('phone').value.replace(/\D/g,'').replace(/^(00249|249)/,'').replace(/^0/,'');
+  if(!/^\d{9}$/.test(p)) return $('err').textContent='رقم غير صحيح';
+  try{await signInWithEmailAndPassword(auth,`249${p}@sudaneen.app`,$('pass').value)}
+  catch(x){$('err').textContent='الرقم أو كلمة السر غلط'}
+};
+$('out').onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,async u=>{
+  $('li').classList.toggle('hide',!!u); $('ad').classList.add('hide');
+  if(!u) return;
+  const a=await getDoc(doc(db,'admins',u.uid)).catch(()=>null);
+  if(!a||!a.exists()){
+    $('err').textContent='هذا الحساب ليس مسؤولاً. المعرّف (UID): '+u.uid;
+    await signOut(auth); return;
+  }
+  $('ad').classList.remove('hide'); loadSet(); loadUsers();
+});
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['tu','tp','ts'].forEach(t=>$(t).classList.toggle('hide',t!==b.dataset.t));
+  if(b.dataset.t==='tu')loadUsers();
+  if(b.dataset.t==='tp')loadPay();
+});
+
+async function addDays(uid,n){
+  const r=doc(db,'users',uid), s=await getDoc(r), cur=s.data().subExpires;
+  const base=cur&&cur.toMillis()>Date.now()?cur.toMillis():Date.now();
+  await updateDoc(r,{subExpires:Timestamp.fromMillis(base+n*864e5)});
+}
+async function loadUsers(){
+  try{
+    const s=await getDocs(query(collection(db,'users'),limit(300)));
+    const q=$('q').value.trim().toLowerCase(); let h='';
+    s.forEach(x=>{
+      const d=x.data();
+      if(q&&!((d.name||'').toLowerCase().includes(q)||(d.userCode||'').toLowerCase().includes(q)))return;
+      const e=d.subExpires?d.subExpires.toDate().toLocaleDateString('ar'):'—';
+      h+=`<div class="row"><span>${esc(d.name)} <small>${d.gender==='male'?'ذكر':'أنثى'} · ${esc(d.userCode)}</small><br><small>الاشتراك لحد: ${e}${d.banned?' · <b class="r">محظور</b>':''}</small></span>
+      <span><button data-a="ban" data-id="${x.id}" data-v="${d.banned?0:1}">${d.banned?'فك الحظر':'حظر'}</button> <button data-a="sub" data-id="${x.id}">+شهر</button></span></div>`;
+    });
+    $('ul').innerHTML=h||'<div class="mut">لا نتائج</div>';
+  }catch(x){$('ul').innerHTML='<div class="mut">تعذّر التحميل ('+esc(x.code)+')</div>'}
+}
+async function loadPay(){
+  try{
+    const s=await getDocs(query(collection(db,'payments'),where('status','==','pending'),limit(100)));
+    let h='';
+    s.forEach(x=>{
+      const d=x.data();
+      h+=`<div class="row"><span>${esc(d.name)} <small>${esc(d.code)}</small><br><small>${esc(d.note||'')}</small></span>
+      <span><button data-a="ok" data-id="${x.id}" data-uid="${d.uid}">تنشيط</button> <button class="x" data-a="no" data-id="${x.id}">رفض</button></span></div>`;
+    });
+    $('pl').innerHTML=h||'<div class="mut">لا توجد طلبات</div>';
+  }catch(x){$('pl').innerHTML='<div class="mut">تعذّر التحميل ('+esc(x.code)+')</div>'}
+}
+async function loadSet(){
+  const s=await getDoc(doc(db,'settings','app')).catch(()=>null);
+  const d=(s&&s.exists())?s.data():{};
+  $('en').checked=!!d.subscriptionEnabled; $('pr').value=d.price||''; $('dy').value=d.days||30; $('bk').value=d.bank||'';
+  days=+d.days||30;
+}
+$('sv').onclick=async()=>{
+  try{
+    await setDoc(doc(db,'settings','app'),{subscriptionEnabled:$('en').checked,price:$('pr').value.trim(),days:+$('dy').value||30,bank:$('bk').value.trim()},{merge:true});
+    days=+$('dy').value||30; $('sm').textContent='تم الحفظ ✓';
+  }catch(x){$('sm').textContent='فشل: '+(x.code||'')}
+};
+$('q').oninput=loadUsers;
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]'); if(!b)return;
+  const a=b.dataset.a, id=b.dataset.id; b.disabled=true;
+  try{
+    if(a==='ban'){await updateDoc(doc(db,'users',id),{banned:b.dataset.v==='1'});loadUsers()}
+    else if(a==='sub'){await addDays(id,days);loadUsers()}
+    else if(a==='ok'){await addDays(b.dataset.uid,days);await updateDoc(doc(db,'payments',id),{status:'approved'});loadPay()}
+    else if(a==='no'){await updateDoc(doc(db,'payments',id),{status:'rejected'});loadPay()}
+  }catch(x){alert('فشل: '+(x.code||x.message)); b.disabled=false}
+});
+</script>
+</body>
+</html>
