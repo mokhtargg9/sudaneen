@@ -7,17 +7,19 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#120c07;color:#fff;font-family:system-ui,Tahoma,sans-serif;padding:14px}
-.card{max-width:640px;margin:auto;background:#1c130b;border:1px solid #c9a24b;border-radius:16px;padding:16px}
+.card{max-width:680px;margin:auto;background:#1c130b;border:1px solid #c9a24b;border-radius:16px;padding:16px}
 h1{color:#e0b85a;text-align:center;margin:0 0 12px}
-input{width:100%;padding:11px;border:1px solid #6b5428;border-radius:10px;background:#120c07;color:#fff;font:inherit;margin:4px 0}
+h3{color:#e0b85a;margin:18px 0 6px}
+input,textarea{width:100%;padding:11px;border:1px solid #6b5428;border-radius:10px;background:#120c07;color:#fff;font:inherit;margin:4px 0}
 label{display:block;margin-top:8px;color:#d8c9a8;font-size:14px}
-.btn,.row button{padding:8px 14px;border:0;border-radius:8px;background:#c9a24b;color:#241a10;font:inherit;font-weight:700;cursor:pointer}
+.btn,.row button{padding:8px 12px;border:0;border-radius:8px;background:#c9a24b;color:#241a10;font:inherit;font-weight:700;cursor:pointer}
 .btn{width:100%;margin-top:12px;padding:12px}
-.tabs{display:flex;gap:6px;margin:10px 0}
-.tabs button{flex:1;padding:10px;border:1px solid #6b5428;border-radius:10px;background:none;color:#fff;font:inherit;cursor:pointer}
+.tabs{display:flex;gap:6px;margin:10px 0;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex:0 0 auto;padding:9px 12px;border:1px solid #6b5428;border-radius:10px;background:none;color:#fff;font:inherit;font-size:13px;cursor:pointer}
 .tabs button.on{background:#c9a24b;color:#241a10}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #3a2a16}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #3a2a16;flex-wrap:wrap}
 .row button.x{background:none;border:1px solid #6b5428;color:#ff9a9a}
+.ev{background:#120c07;border-radius:10px;padding:8px;font-size:14px}
 small,.mut{color:#d8c9a8}
 .mut{text-align:center;padding:14px}
 .err{color:#ff9a9a;min-height:20px;font-size:14px;word-break:break-all}
@@ -27,6 +29,7 @@ small,.mut{color:#d8c9a8}
 .r{color:#ff9a9a}
 .chk{display:flex;gap:8px;align-items:center}
 .chk input{width:auto}
+.det{text-align:right;font-size:13px;line-height:1.8;padding:6px 0;word-break:break-all}
 </style>
 </head>
 <body>
@@ -46,20 +49,36 @@ small,.mut{color:#d8c9a8}
 
   <div id="ad" class="hide">
     <div class="tabs">
-      <button data-t="tu" class="on" type="button">المستخدمون</button>
-      <button data-t="tp" type="button">طلبات الاشتراك</button>
-      <button data-t="ts" type="button">الإعدادات</button>
+      <button data-t="pst" class="on" type="button">الإحصائيات</button>
+      <button data-t="pu" type="button">المستخدمون</button>
+      <button data-t="pp" type="button">الاشتراكات</button>
+      <button data-t="pr" data-o="1" type="button">البلاغات</button>
+      <button data-t="pa" data-o="1" type="button">الإعلانات</button>
+      <button data-t="pl" data-o="1" type="button">السجل</button>
+      <button data-t="ps" data-o="1" type="button">الإعدادات</button>
     </div>
 
-    <div id="tu"><input id="q" placeholder="ابحث بالاسم أو الرمز"><div id="ul"></div></div>
-    <div id="tp" class="hide"><div id="pl"></div></div>
-    <div id="ts" class="hide">
+    <div id="pst" class="pane"><div id="st"></div></div>
+    <div id="pu" class="pane hide"><input id="q" placeholder="ابحث بالاسم أو الرمز"><div id="ul"></div></div>
+    <div id="pp" class="pane hide"><div id="pl2"></div></div>
+    <div id="pr" class="pane hide"><div id="rl"></div></div>
+    <div id="pa" class="pane hide">
+      <textarea id="at" rows="3" maxlength="300" placeholder="نص الإعلان (يظهر لكل المستخدمين في الشاشة الرئيسية)"></textarea>
+      <button class="btn" id="asend" type="button">نشر الإعلان</button>
+      <div id="al"></div>
+    </div>
+    <div id="pl" class="pane hide"><div id="lg"></div></div>
+    <div id="ps" class="pane hide">
       <label class="chk"><input id="en" type="checkbox"> تفعيل الاشتراك (الدردشة تقفل على من انتهى اشتراكه)</label>
-      <label>سعر الاشتراك الشهري</label><input id="pr" placeholder="مثال: 2000 جنيه">
+      <label>سعر الاشتراك الشهري</label><input id="pr2" placeholder="مثال: 2000 جنيه">
       <label>عدد أيام الاشتراك</label><input id="dy" type="number" value="30">
       <label>بيانات حساب بنكك (تظهر للمستخدم)</label><input id="bk" placeholder="رقم الحساب والاسم">
       <button class="btn" id="sv" type="button">حفظ</button>
       <div class="mut" id="sm"></div>
+      <h3>الفريق (موظفو تنشيط الاشتراكات)</h3>
+      <input id="su" placeholder="UID الموظف (من تفاصيل المستخدم)" style="direction:ltr">
+      <button class="btn" id="sa" type="button">إضافة موظف</button>
+      <div id="sl"></div>
     </div>
 
     <button class="btn" id="out" type="button" style="background:none;border:1px solid #6b5428;color:#fff">خروج</button>
@@ -69,7 +88,7 @@ small,.mut{color:#d8c9a8}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,doc,getDoc,setDoc,updateDoc,collection,query,where,getDocs,limit,Timestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getFirestore,doc,getDoc,setDoc,addDoc,updateDoc,deleteDoc,collection,query,where,orderBy,getDocs,getCountFromServer,limit,serverTimestamp,Timestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const app=initializeApp({
   apiKey:"AIzaSyB8YqhfOLWggPEe2HMaLZfyGCpr57wl5Ws",
@@ -82,7 +101,10 @@ const app=initializeApp({
 const auth=getAuth(app), db=getFirestore(app);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let days=30;
+const fmt=t=>t&&t.toDate?t.toDate().toLocaleString('ar'):'—';
+let days=30, role='owner', myName='';
+const owner=()=>role!=='staff';
+const log=(a,t)=>addDoc(collection(db,'audit'),{by:auth.currentUser.uid,byName:myName,action:a,target:t||'',at:serverTimestamp()}).catch(()=>{});
 
 $('f').onsubmit=async e=>{
   e.preventDefault(); $('err').textContent='';
@@ -101,16 +123,34 @@ onAuthStateChanged(auth,async u=>{
     $('err').textContent='هذا الحساب ليس مسؤولاً. المعرّف (UID): '+u.uid;
     await signOut(auth); return;
   }
-  $('ad').classList.remove('hide'); loadSet(); loadUsers();
+  role=a.data().role||'owner';
+  const me=await getDoc(doc(db,'users',u.uid)).catch(()=>null);
+  myName=(me&&me.exists()&&me.data().name)||'';
+  document.querySelectorAll('[data-o]').forEach(b=>b.classList.toggle('hide',!owner()));
+  $('ad').classList.remove('hide'); go('pst'); loadSet();
 });
 
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
-  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  ['tu','tp','ts'].forEach(t=>$(t).classList.toggle('hide',t!==b.dataset.t));
-  if(b.dataset.t==='tu')loadUsers();
-  if(b.dataset.t==='tp')loadPay();
-});
+const LOAD={pst:()=>loadStats(),pu:()=>loadUsers(),pp:()=>loadPay(),pr:()=>loadRep(),pa:()=>loadAnn(),pl:()=>loadLog(),ps:()=>loadSet()};
+function go(t){
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+  document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('hide',p.id!==t));
+  LOAD[t]();
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 
+/* الإحصائيات */
+async function loadStats(){
+  try{
+    const U=collection(db,'users'), c=async q=>(await getCountFromServer(q)).data().count;
+    const on=Timestamp.fromMillis(Date.now()-150000), now=Timestamp.now();
+    const r=await Promise.all([c(U),c(query(U,where('lastSeen','>',on))),c(query(U,where('subExpires','>',now))),
+      c(query(U,where('banned','==',true))),c(query(U,where('gender','==','male'))),c(query(U,where('gender','==','female'))),
+      c(query(collection(db,'payments'),where('status','==','pending')))]);
+    const k=['المستخدمون','المتصلون الآن','المشتركون','المحظورون','ذكور','إناث','طلبات اشتراك معلقة'];
+    $('st').innerHTML=k.map((n,i)=>`<div class="row"><span>${n}</span><b>${r[i]}</b></div>`).join('');
+  }catch(x){$('st').innerHTML='<div class="mut">تعذّر التحميل ('+esc(x.code)+')</div>'}
+}
+/* المستخدمون */
 async function addDays(uid,n){
   const r=doc(db,'users',uid), s=await getDoc(r), cur=s.data().subExpires;
   const base=cur&&cur.toMillis()>Date.now()?cur.toMillis():Date.now();
@@ -124,12 +164,21 @@ async function loadUsers(){
       const d=x.data();
       if(q&&!((d.name||'').toLowerCase().includes(q)||(d.userCode||'').toLowerCase().includes(q)))return;
       const e=d.subExpires?d.subExpires.toDate().toLocaleDateString('ar'):'—';
-      h+=`<div class="row"><span>${esc(d.name)} <small>${d.gender==='male'?'ذكر':'أنثى'} · ${esc(d.userCode)}</small><br><small>الاشتراك لحد: ${e}${d.banned?' · <b class="r">محظور</b>':''}</small></span>
-      <span><button data-a="ban" data-id="${x.id}" data-v="${d.banned?0:1}">${d.banned?'فك الحظر':'حظر'}</button> <button data-a="sub" data-id="${x.id}">+شهر</button></span></div>`;
+      h+=`<div class="rw"><div class="row"><span>${esc(d.name)} <small>${d.gender==='male'?'ذكر':'أنثى'} · ${esc(d.userCode)}</small><br><small>الاشتراك لحد: ${e}${d.banned?' · <b class="r">محظور</b>':''}</small></span>
+      <span><button data-a="det" data-id="${x.id}">تفاصيل</button> ${owner()?`<button data-a="ban" data-id="${x.id}" data-n="${esc(d.name)}" data-v="${d.banned?0:1}">${d.banned?'فك الحظر':'حظر'}</button> `:''}<button data-a="sub" data-id="${x.id}" data-n="${esc(d.name)}">+شهر</button></span></div>
+      <div id="d_${x.id}" class="det hide"></div></div>`;
     });
     $('ul').innerHTML=h||'<div class="mut">لا نتائج</div>';
   }catch(x){$('ul').innerHTML='<div class="mut">تعذّر التحميل ('+esc(x.code)+')</div>'}
 }
+async function details(id){
+  const box=$('d_'+id); if(!box.classList.contains('hide')){box.classList.add('hide');return}
+  const u=(await getDoc(doc(db,'users',id))).data();
+  let ph='—'; if(owner()){try{const p=await getDoc(doc(db,'private',id)); if(p.exists())ph=p.data().phone}catch(e){}}
+  box.innerHTML=`UID: <span style="direction:ltr;display:inline-block">${id}</span><br>الهاتف: <span style="direction:ltr;display:inline-block">${esc(ph)}</span><br>التسجيل: ${fmt(u.createdAt)}<br>آخر ظهور: ${fmt(u.lastSeen)}<br>ظاهر في اكتشف: ${u.discoverable?'نعم':'لا'}`;
+  box.classList.remove('hide');
+}
+/* الاشتراكات */
 async function loadPay(){
   try{
     const s=await getDocs(query(collection(db,'payments'),where('status','==','pending'),limit(100)));
@@ -137,32 +186,87 @@ async function loadPay(){
     s.forEach(x=>{
       const d=x.data();
       h+=`<div class="row"><span>${esc(d.name)} <small>${esc(d.code)}</small><br><small>${esc(d.note||'')}</small></span>
-      <span><button data-a="ok" data-id="${x.id}" data-uid="${d.uid}">تنشيط</button> <button class="x" data-a="no" data-id="${x.id}">رفض</button></span></div>`;
+      <span><button data-a="ok" data-id="${x.id}" data-uid="${d.uid}" data-n="${esc(d.name)}">تنشيط</button> <button class="x" data-a="no" data-id="${x.id}" data-n="${esc(d.name)}">رفض</button></span></div>`;
     });
-    $('pl').innerHTML=h||'<div class="mut">لا توجد طلبات</div>';
-  }catch(x){$('pl').innerHTML='<div class="mut">تعذّر التحميل ('+esc(x.code)+')</div>'}
+    $('pl2').innerHTML=h||'<div class="mut">لا توجد طلبات</div>';
+  }catch(x){$('pl2').innerHTML='<div class="mut">تعذّر التحميل ('+esc(x.code)+')</div>'}
 }
+/* البلاغات */
+async function loadRep(){
+  try{
+    const s=await getDocs(query(collection(db,'reports'),where('status','==','open'),limit(100)));
+    let h='';
+    s.forEach(x=>{
+      const d=x.data();
+      h+=`<div class="rw"><div class="row"><span><b>${esc(d.fromName)}</b> بلّغ عن ${d.group?'مجموعة':'محادثة'}<br><small>${esc(d.reason)}</small></span></div>
+      <div class="ev">${(d.evidence||[]).map(e=>`<div><small>${esc(e.n)}:</small> ${esc(e.t)}</div>`).join('')||'—'}</div>
+      <div class="row"><span>${d.against?`<button data-a="banr" data-id="${x.id}" data-u="${d.against}">حظر المُبلَّغ عنه</button> `:''}<button class="x" data-a="delc" data-id="${x.id}" data-c="${esc(d.chat)}">حذف المحادثة</button> <button class="x" data-a="cls" data-id="${x.id}">إغلاق</button></span></div></div>`;
+    });
+    $('rl').innerHTML=h||'<div class="mut">لا توجد بلاغات</div>';
+  }catch(x){$('rl').innerHTML='<div class="mut">تعذّر التحميل ('+esc(x.code)+')</div>'}
+}
+/* الإعلانات */
+async function loadAnn(){
+  try{
+    const s=await getDocs(query(collection(db,'announcements'),orderBy('createdAt','desc'),limit(20)));
+    let h=''; s.forEach(x=>{h+=`<div class="row"><span>${esc(x.data().text)}<br><small>${fmt(x.data().createdAt)}</small></span><button class="x" data-a="dela" data-id="${x.id}">حذف</button></div>`});
+    $('al').innerHTML=h||'<div class="mut">لا إعلانات</div>';
+  }catch(x){$('al').innerHTML='<div class="mut">تعذّر التحميل ('+esc(x.code)+')</div>'}
+}
+$('asend').onclick=async()=>{
+  const t=$('at').value.trim(); if(!t)return;
+  try{await addDoc(collection(db,'announcements'),{text:t,createdAt:serverTimestamp(),by:auth.currentUser.uid});$('at').value='';log('نشر إعلان',t.slice(0,40));loadAnn()}
+  catch(x){alert('فشل: '+(x.code||''))}
+};
+/* السجل */
+async function loadLog(){
+  try{
+    const s=await getDocs(query(collection(db,'audit'),orderBy('at','desc'),limit(60)));
+    let h=''; s.forEach(x=>{const d=x.data();h+=`<div class="row"><span>${esc(d.byName||'؟')}: <b>${esc(d.action)}</b> ${esc(d.target)}<br><small>${fmt(d.at)}</small></span></div>`});
+    $('lg').innerHTML=h||'<div class="mut">السجل فارغ</div>';
+  }catch(x){$('lg').innerHTML='<div class="mut">تعذّر التحميل ('+esc(x.code)+')</div>'}
+}
+/* الإعدادات والفريق */
 async function loadSet(){
   const s=await getDoc(doc(db,'settings','app')).catch(()=>null);
   const d=(s&&s.exists())?s.data():{};
-  $('en').checked=!!d.subscriptionEnabled; $('pr').value=d.price||''; $('dy').value=d.days||30; $('bk').value=d.bank||'';
+  $('en').checked=!!d.subscriptionEnabled; $('pr2').value=d.price||''; $('dy').value=d.days||30; $('bk').value=d.bank||'';
   days=+d.days||30;
+  if(!owner())return;
+  try{
+    const t=await getDocs(collection(db,'admins')); let h='';
+    t.forEach(x=>{h+=`<div class="row"><span style="direction:ltr">${esc(x.id)}<br><small>${esc(x.data().role||'owner')}</small></span>${x.id===auth.currentUser.uid?'':`<button class="x" data-a="rmst" data-id="${x.id}">إزالة</button>`}</div>`});
+    $('sl').innerHTML=h;
+  }catch(e){}
 }
 $('sv').onclick=async()=>{
   try{
-    await setDoc(doc(db,'settings','app'),{subscriptionEnabled:$('en').checked,price:$('pr').value.trim(),days:+$('dy').value||30,bank:$('bk').value.trim()},{merge:true});
-    days=+$('dy').value||30; $('sm').textContent='تم الحفظ ✓';
+    await setDoc(doc(db,'settings','app'),{subscriptionEnabled:$('en').checked,price:$('pr2').value.trim(),days:+$('dy').value||30,bank:$('bk').value.trim()},{merge:true});
+    days=+$('dy').value||30; $('sm').textContent='تم الحفظ ✓'; log('حفظ إعدادات الاشتراك',$('en').checked?'مفعّل':'مقفول');
   }catch(x){$('sm').textContent='فشل: '+(x.code||'')}
 };
+$('sa').onclick=async()=>{
+  const id=$('su').value.trim(); if(id.length<20)return alert('اكتب الـ UID كامل');
+  try{await setDoc(doc(db,'admins',id),{role:'staff'});$('su').value='';log('إضافة موظف',id);loadSet()}catch(x){alert('فشل: '+(x.code||''))}
+};
 $('q').oninput=loadUsers;
+
+/* الأزرار */
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]'); if(!b)return;
-  const a=b.dataset.a, id=b.dataset.id; b.disabled=true;
+  const a=b.dataset.a, id=b.dataset.id, n=b.dataset.n||'';
+  if(a==='det'){details(id);return}
+  b.disabled=true;
   try{
-    if(a==='ban'){await updateDoc(doc(db,'users',id),{banned:b.dataset.v==='1'});loadUsers()}
-    else if(a==='sub'){await addDays(id,days);loadUsers()}
-    else if(a==='ok'){await addDays(b.dataset.uid,days);await updateDoc(doc(db,'payments',id),{status:'approved'});loadPay()}
-    else if(a==='no'){await updateDoc(doc(db,'payments',id),{status:'rejected'});loadPay()}
+    if(a==='ban'){await updateDoc(doc(db,'users',id),{banned:b.dataset.v==='1'});log(b.dataset.v==='1'?'حظر':'فك حظر',n);loadUsers()}
+    else if(a==='sub'){await addDays(id,days);log('تمديد اشتراك',n);loadUsers()}
+    else if(a==='ok'){await addDays(b.dataset.uid,days);await updateDoc(doc(db,'payments',id),{status:'approved'});log('تنشيط اشتراك',n);loadPay()}
+    else if(a==='no'){await updateDoc(doc(db,'payments',id),{status:'rejected'});log('رفض طلب اشتراك',n);loadPay()}
+    else if(a==='banr'){await updateDoc(doc(db,'users',b.dataset.u),{banned:true});await updateDoc(doc(db,'reports',id),{status:'closed'});log('حظر من بلاغ',b.dataset.u);loadRep()}
+    else if(a==='delc'){if(!confirm('حذف المحادثة نهائياً؟')){b.disabled=false;return}await deleteDoc(doc(db,'chats',b.dataset.c));await updateDoc(doc(db,'reports',id),{status:'closed'});log('حذف محادثة',b.dataset.c);loadRep()}
+    else if(a==='cls'){await updateDoc(doc(db,'reports',id),{status:'closed'});log('إغلاق بلاغ',id);loadRep()}
+    else if(a==='dela'){await deleteDoc(doc(db,'announcements',id));log('حذف إعلان',id);loadAnn()}
+    else if(a==='rmst'){await deleteDoc(doc(db,'admins',id));log('إزالة موظف',id);loadSet()}
   }catch(x){alert('فشل: '+(x.code||x.message)); b.disabled=false}
 });
 </script>

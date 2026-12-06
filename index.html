@@ -63,6 +63,7 @@ h1{color:#e0b85a;text-shadow:0 2px 6px #000}
 #cf{display:flex;gap:8px;padding:10px;border-top:1px solid #c9a24b}
 #cf input{flex:1}
 #cf .btn{width:auto;margin:0}
+#ann{background:rgba(201,162,75,.18);border:1px solid #c9a24b;border-radius:12px;padding:10px;margin:8px 0;font-size:14px}
 </style>
 </head>
 <body>
@@ -91,9 +92,9 @@ h1{color:#e0b85a;text-shadow:0 2px 6px #000}
   </div>
 
   <div id="home" class="hide c">
-    <div id="dash"><div class="av"><span id="av"></span></div><h2 id="hello"></h2><button class="gold" data-p="p_disc" type="button">اكتشاف طلبات 🔍</button><div class="grid"><button data-p="p_friends" type="button">👥 الأصدقاء</button><button data-p="p_chat" type="button">💬 الدردشة</button><button data-p="p_set" type="button">⚙️ الإعدادات</button><button data-p="p_prof" type="button">👤 الملف الشخصي</button></div></div><button id="back" class="hide" type="button">→ رجوع</button>
+    <div id="dash"><div class="av"><span id="av"></span></div><h2 id="hello"></h2><div id="ann" class="hide"></div><button class="gold" data-p="p_disc" type="button">اكتشاف طلبات 🔍</button><div class="grid"><button data-p="p_friends" type="button">👥 الأصدقاء</button><button data-p="p_chat" type="button">💬 الدردشة</button><button data-p="p_set" type="button">⚙️ الإعدادات</button><button data-p="p_prof" type="button">👤 الملف الشخصي</button></div></div><button id="back" class="hide" type="button">→ رجوع</button>
     <div id="p_prof" class="pane hide"><p class="sub">رمز المستخدم بتاعك (شاركو مع أصدقائك)</p>
-    <div class="code" id="ucode"></div><button class="btn g" id="out" type="button">تسجيل الخروج</button></div><div id="p_chat" class="pane hide"><button class="gold" id="ngrp" type="button" style="font-size:15px;padding:10px">＋ مجموعة جديدة</button><div id="gbox" class="hide pane"><input id="gname" placeholder="اسم المجموعة" maxlength="40"><div id="gpick"></div><button class="btn" id="gmk" type="button">إنشاء المجموعة</button></div><div id="clist"></div></div><div id="cv" class="hide"><div class="ch"><button id="cb" type="button">→</button><b id="ct"></b></div><div id="msgs"></div><form id="cf"><input id="ci" placeholder="اكتب رسالة" autocomplete="off"><button class="btn" type="submit">إرسال</button></form></div><div id="p_set" class="pane hide"><label class="chk"><input id="disc" type="checkbox"> أظهر حسابي في «اكتشف»</label><h3>الاشتراك</h3><div id="subinfo" class="mut"></div><div id="subform" class="hide"><input id="subnote" placeholder="رقم عملية التحويل (اختياري)"><button class="btn" id="subgo" type="button">أرسلت التحويل، فعّل حسابي</button></div></div>
+    <div class="code" id="ucode"></div><button class="btn g" id="out" type="button">تسجيل الخروج</button></div><div id="p_chat" class="pane hide"><button class="gold" id="ngrp" type="button" style="font-size:15px;padding:10px">＋ مجموعة جديدة</button><div id="gbox" class="hide pane"><input id="gname" placeholder="اسم المجموعة" maxlength="40"><div id="gpick"></div><button class="btn" id="gmk" type="button">إنشاء المجموعة</button></div><div id="clist"></div></div><div id="cv" class="hide"><div class="ch"><button id="cb" type="button">→</button><b id="ct" style="flex:1"></b><button id="rp" type="button">🚩</button></div><div id="msgs"></div><form id="cf"><input id="ci" placeholder="اكتب رسالة" autocomplete="off"><button class="btn" type="submit">إرسال</button></form></div><div id="p_set" class="pane hide"><label class="chk"><input id="disc" type="checkbox"> أظهر حسابي في «اكتشف»</label><h3>الاشتراك</h3><div id="subinfo" class="mut"></div><div id="subform" class="hide"><input id="subnote" placeholder="رقم عملية التحويل (اختياري)"><button class="btn" id="subgo" type="button">أرسلت التحويل، فعّل حسابي</button></div></div>
     <div class="tabs" id="ht"><button data-p="p_friends" class="on">الأصدقاء</button><button data-p="p_disc">اكتشف</button><button data-p="p_req">الطلبات</button></div>
     <div id="p_friends" class="pane"><div class="srch"><input id="scode" placeholder="ابحث برمز المستخدم" maxlength="6" style="direction:ltr"><button class="btn" id="sgo" type="button" style="margin:0;width:auto">بحث</button></div><div id="sres"></div><div id="flist"></div></div>
     <div id="p_disc" class="pane hide"><select id="dg"><option value="">الكل</option><option value="male">ذكور</option><option value="female">إناث</option></select><label class="chk"><input id="don" type="checkbox"> المتصلون الآن فقط</label><div id="dlist"></div></div>
@@ -221,7 +222,7 @@ async function initHome(u,d){
   const beat=()=>updateDoc(doc(db,'users',u.uid),{lastSeen:serverTimestamp()}).catch(()=>{});
   clearInterval(hb); beat(); hb=setInterval(beat,60000);
   if(!inited){inited=true; wire()}
-  go('dash'); loadSub(d);
+  go('dash'); loadSub(d); loadAnn();
 }
 function go(p){
   const d=p==='dash';
@@ -305,12 +306,12 @@ function onAct(e){
 }
 
 /* ===== الدردشة والمجموعات ===== */
-let fr=[], cur=null, unsub=null;
+let fr=[], cur=null, unsub=null, cm=[];
 async function openChat(cid,title,group){
   cur={cid,group}; $('ct').textContent=title; $('msgs').innerHTML=''; $('cv').classList.remove('hide');
   if(unsub)unsub();
   unsub=onSnapshot(query(collection(db,'chats',cid,'messages'),orderBy('at','desc'),limit(100)),s=>{
-    const a=[]; s.forEach(x=>a.push(x.data())); a.reverse();
+    const a=[]; s.forEach(x=>a.push(x.data())); a.reverse(); cm=a.slice(-10);
     $('msgs').innerHTML=a.map(m=>`<div class="m ${m.from===me.uid?'me':''}">${group&&m.from!==me.uid?'<b>'+esc(m.fromName)+'</b>':''}${esc(m.text)}</div>`).join('');
     $('msgs').scrollTop=1e9;
   });
@@ -368,6 +369,26 @@ $('subgo').onclick=async()=>{
     await setDoc(doc(collection(db,'payments')),{uid:me.uid,name:me.name,code:me.code,note:$('subnote').value.trim(),status:'pending',createdAt:serverTimestamp()});
     $('subgo').textContent='تم الإرسال ✓';
   }catch(x){alert('تعذّر الإرسال')}
+};
+
+/* ===== الإعلانات والبلاغات ===== */
+async function loadAnn(){
+  try{
+    const s=await getDocs(query(collection(db,'announcements'),orderBy('createdAt','desc'),limit(1)));
+    const el=$('ann');
+    if(s.empty){el.classList.add('hide');return}
+    el.innerHTML='📢 '+esc(s.docs[0].data().text); el.classList.remove('hide');
+  }catch(x){}
+}
+$('rp').onclick=async()=>{
+  if(!cur)return;
+  const why=prompt('اكتب سبب البلاغ'); if(!why)return;
+  const other=cur.group?null:cur.cid.split('_').find(x=>x!==me.uid);
+  try{
+    await setDoc(doc(collection(db,'reports')),{from:me.uid,fromName:me.name,chat:cur.cid,group:!!cur.group,against:other||null,reason:why.slice(0,300),
+      evidence:cm.map(m=>({u:m.from,n:m.fromName,t:String(m.text).slice(0,300)})),status:'open',createdAt:serverTimestamp()});
+    alert('وصل البلاغ للإدارة ✓');
+  }catch(x){alert('تعذّر إرسال البلاغ')}
 };
 </script>
 </body>
